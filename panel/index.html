@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>No-Show | Gestión del centro</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#173348;background:#f1f5f8;line-height:1.5}
+*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:32px 20px}
+header{margin-bottom:24px}h1{font-size:clamp(1.6rem,4vw,2.25rem);line-height:1.2;margin:6px 0}h2{font-size:1.1rem;margin:0 0 12px}
+p{margin:8px 0}.sub{color:#506879;font-size:.9rem}.tag{font-weight:600;color:#075e63;font-size:.85rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:18px 0}
+article,section.block{background:white;border:1px solid #d5e1e9;border-radius:12px;padding:20px;min-width:0}
+.metric{font-size:1.8rem;font-weight:750;display:block;margin:6px 0;color:#123d50}
+.detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.bar{display:flex;height:14px;border-radius:20px;overflow:hidden;background:#e7edf2;margin:12px 0}
+.bar span.recuperadas{background:#128371}.bar span.perdidas{background:#b85b3d}.bar span.pendientes{background:#8197ae}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem}.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--c)}
+label{display:block;font-weight:600;margin:16px 0 5px}input{width:100%;padding:12px;border:1px solid #8ba4b5;border-radius:8px;font:inherit;color:inherit}
+input:focus{outline:3px solid #b6ddd9}.error{color:#a73c2b;font-size:.85rem;min-height:1.3em}
+.estimate{padding:16px;background:#eaf7f4;border-radius:9px;margin-top:16px}
+.estimate strong{display:block;font-size:1.6rem;color:#075e52;overflow-wrap:anywhere}ul{padding-left:20px;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<header><span class="tag">No-Show · Jefatura de centro</span><h1>Recuperación de capacidad asistencial</h1><p class="sub">Demostración con datos ficticios. Sin conexión a la agenda institucional.</p></header>
+<div class="cards">
+<article><span class="sub">Cupos liberados</span><strong class="metric" id="liberadas">—</strong><span class="sub">Franjas únicas</span></article>
+<article><span class="sub">Reasignados alguna vez</span><strong class="metric" id="reasignadas">—</strong><span class="sub">Reserva de reemplazo</span></article>
+<article><span class="sub">Atenciones recuperadas</span><strong class="metric" id="recuperadas">—</strong><span class="sub">Reemplazo atendido</span></article>
+<article><span class="sub">Tiempo recuperado</span><strong class="metric" id="tiempo">—</strong><span class="sub">Duración de las atenciones</span></article>
+</div>
+<div class="detail">
+<section class="block" aria-labelledby="estado-titulo">
+<h2 id="estado-titulo">Resultado de las liberaciones</h2>
+<strong class="metric" id="tasa">—</strong>
+<p class="sub">Tasa sobre <span id="finalizadas">—</span> franjas finalizadas.</p>
+<div class="bar" id="distribucion" role="img"></div>
+<div class="legend">
+<span style="--c:#128371">Recuperadas</span>
+<span style="--c:#b85b3d"><b id="perdidas">—</b> perdidas</span>
+<span style="--c:#8197ae"><b id="pendientes">—</b> pendientes</span>
+</div>
+<h2 style="margin-top:24px">Motivos de pérdida</h2><ul id="motivos"></ul>
+</section>
+<section class="block" aria-labelledby="impacto-titulo">
+<h2 id="impacto-titulo">Impacto económico potencial</h2>
+<p class="sub">Estimación bruta de las atenciones recuperadas efectivamente realizadas.</p>
+<label for="precio">Valor supuesto por consulta (CLP)</label>
+<input id="precio" type="number" min="0" step="1" placeholder="Ej. 35000" aria-describedby="error aclaracion">
+<div class="error" id="error" role="status"></div>
+<div class="estimate"><span class="sub">Ingreso bruto potencial estimado</span><strong id="ingreso" aria-live="polite">Sin estimación</strong></div>
+<p id="aclaracion" class="sub">El precio es un supuesto ingresado por el usuario. No representa facturación real, utilidad ni ahorro comprobado. No se guarda.</p>
+</section>
+</div>
+</main>
+<script type="module" src="./demo.mjs"></script>
+</body>
+</html>
