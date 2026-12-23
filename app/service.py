@@ -60,6 +60,8 @@ def change_state(con,cita_id,target,actor,expected):
     clock=now(con)
     if target=="no_asistio" and clock<c["inicio"]:
         raise DomainError("La cita todavía no comienza.")
+    if target=="atendida" and clock<c["inicio"]:
+        raise DomainError("No se puede registrar una atención antes de la hora de inicio.")
     con.execute("UPDATE cita SET estado=? WHERE id=?",(target,cita_id))
     eid=con.execute("INSERT INTO evento_cita(cita_id,estado_anterior,estado_nuevo,ocurrido_en,operador) VALUES (?,?,?,?,?)",
         (cita_id,c["estado"],target,clock,actor)).lastrowid

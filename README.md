@@ -2,6 +2,8 @@
 
 Aplicación demostrativa para la secretaria de admisión y la jefa de un centro médico. Gestiona estados de citas, recupera cancelaciones oportunas con una lista de espera explicable, preserva las ofertas y mide la capacidad recuperada. Los datos son ficticios.
 
+**Demo pública:** https://no-show-uc-christus.onrender.com/ (Render Free, almacenamiento efímero y posible arranque en frío).
+
 ## Ejecutar en Codespaces o en local
 
 Requisitos: Python 3.11+ con SQLite 3.37+ (tablas STRICT), navegador y el paquete oficial del desafío. Node.js 20+ solo para las pruebas del panel. No se requieren credenciales, frontend compilado ni servicios externos.
@@ -26,7 +28,7 @@ Iniciar la aplicación:
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Abrir http://localhost:8000/ o el puerto reenviado 8000 en Codespaces. La API se documenta automáticamente en /docs. Para ejecutar solo en el propio equipo, usar --host 127.0.0.1. Los operadores son ficticios; no publicar la instancia de demostración con información personal. El ZIP oficial no está incluido en Git.
+Abrir http://localhost:8000/ o el puerto reenviado 8000 en Codespaces. La API se documenta automáticamente en /docs. Para ejecutar solo en el propio equipo, usar --host 127.0.0.1. Los operadores son ficticios; no publicar la instancia de demostración con información personal. El repositorio contiene `demo-data.zip`, copia del paquete ficticio usada únicamente para la demostración.
 
 ## Demostración sugerida
 
@@ -42,7 +44,7 @@ Abrir http://localhost:8000/ o el puerto reenviado 8000 en Codespaces. La API se
 
 ```bash
 python -m unittest discover -s tests -v
-node --test panel/indicadores.test.mjs
+node --test panel/indicadores.test.mjs web/fechas.test.mjs
 ```
 
 Para ejecutar también los cinco criterios oficiales y los ejemplos del paquete:
@@ -78,6 +80,14 @@ La estimación económica usa un valor hipotético introducido por el usuario. N
 
 ## Uso y validación de IA
 
-Se utilizó IA para analizar el enunciado, diseñar el modelo, implementar la API y la interfaz, generar pruebas automatizadas y revisar la consistencia. Las reglas y el orden se compararon con los CSV y ejemplos JSON, y se ejecutaron 20 pruebas de dominio y API mediante FastAPI TestClient con transporte ASGI en memoria, incluidas CA1–CA5 y los ejemplos del ZIP, y siete pruebas Node del módulo de indicadores. Se utilizó un bucle de eventos de prueba sin sockets debido a la restricción de loopback en Windows. GitHub Actions utiliza el modo estándar. La interfaz en navegador y el despliegue no se han verificado. Los datos del panel independiente de /panel/ son un ejemplo inventado y rotulado; el panel principal de Jefatura se alimenta de la API. Los resultados de las pruebas no demuestran eficacia clínica ni ahorro económico real.
+Se utilizó IA para analizar el enunciado, diseñar el modelo, implementar la API y la interfaz, generar pruebas automatizadas y revisar la consistencia. Las reglas y el orden se compararon con los CSV y ejemplos JSON, y se ejecutaron 21 pruebas de dominio y API mediante FastAPI TestClient con transporte ASGI en memoria, incluidas CA1–CA5 y los ejemplos del ZIP, y nueve pruebas Node de indicadores y formato de fechas. Se utilizó un bucle de eventos de prueba sin sockets debido a la restricción de loopback en Windows. GitHub Actions utiliza el modo estándar. La versión anterior se probó en navegador en Codespaces (CA1–CA5); el usuario confirmó que Render cargó la aplicación. La versión con ajustes requiere verificación tras el nuevo despliegue. Los datos del panel independiente de /panel/ son un ejemplo inventado y rotulado; el panel principal de Jefatura se alimenta de la API. Los resultados de las pruebas no demuestran eficacia clínica ni ahorro económico real.
 
 Más información: [impacto económico](docs/impacto-economico.md), [modelo técnico](docs/modelo-mvp.md).
+
+## Ajustes de entrega (22/12/2026)
+
+- Pantalla y entradas en DD/MM/AAAA y hora de 24 horas, API y BD en ISO local. Se valida fecha y hora antes de enviar.
+- Se permite llegada anticipada (recepción), pero no registrar atención antes del inicio de la cita. Es una validación operativa adicional a R1; se conserva la validación de inasistencia.
+- Jefatura muestra la distribución de franjas por recuperadas, pendientes y perdidas, sin duplicar conteos ni inventar ingresos. El valor en CLP es supuesto por el operador.
+- La guía CA1–CA5 está disponible en la interfaz y se ejecutan también las pruebas del paquete incluido en CI. La última ejecución remota anterior falló sin registros disponibles; no se atribuye a una causa no verificada.
+- Para ensayar otra vez sin borrar auditoría: en Bash, desde la raíz, ejecutar `export NOSHOW_DB="$PWD/data/demo-$(date +%s).sqlite3"; bash start-render.sh`. Esto inicia una base nueva y conserva el archivo anterior. En Render gratuito la instancia es compartida y efímera: no hay botón global de borrado, login real ni persistencia garantizada; no usar datos reales.

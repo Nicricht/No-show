@@ -1,3 +1,4 @@
+import {formatCL,parseCL,formatDatesInText} from "/web/fechas.mjs";
 import {calcularIndicadores,estimarIngresoBruto,motivos} from "/panel/indicadores.mjs";
 const $ = id => document.getElementById(id);
 const labels = {agendada:"Agendada",confirmada:"Confirmada",llego:"Llegó",atendida:"Atendida",cancelada:"Cancelada",no_asistio:"No asistió",disponible:"Disponible",en_oferta:"En oferta",reservado:"Reservado",agotado:"Sin elegibles",vencido:"Vencido",acepta:"Aceptó",rechaza:"Rechazó",no_contesta:"No contesta"};
@@ -52,8 +53,8 @@ function centerQuery(extra={}){
 }
 function setClock(value){
   config.reloj=value;
-  $("reloj").value=value.replace(" ","T");
-  $("clock").textContent="Hora activa: "+value;
+  $("reloj").value=formatCL(value);
+  $("clock").textContent="Hora activa: "+formatCL(value);
 }
 async function init(){
   config=await api("/api/config");
@@ -62,7 +63,7 @@ async function init(){
   options($("profesional"),config.profesionales.map(p=>[p,p]),"Todos");
   options($("box"),config.boxes.map(b=>[b,b]),"Todos");
   setClock(config.reloj);
-  $("dia").value=config.reloj.slice(0,10);
+  $("dia").value=formatCL(config.reloj.slice(0,10));
   if(!config.importado)msg("No hay datos importados. Carga el ZIP oficial con el comando indicado en el README.",true);
   await refresh();
 }
@@ -79,7 +80,7 @@ async function refresh(){
   if(currentView==="recordatorios")await loadReminders();
 }
 async function loadAgenda(){
-  const filters={dia:$("dia").value};
+  const filters={dia:parseCL($("dia").value)};
   if($("profesional").value)filters.profesional=$("profesional").value;
   if($("box").value)filters.box=$("box").value;
   const rows=await api("/api/agenda?"+centerQuery(filters));
@@ -93,7 +94,7 @@ async function loadAgenda(){
     tr.append(patient);
     const state=el("td");state.append(pill(c.estado));tr.append(state);
     const actions=el("td",null,"actions");
-    const available=c.transiciones.filter(t=>t!=="no_asistio"||config.reloj>=c.inicio);
+    const available=c.transiciones.filter(t=>!["no_asistio","atendida"].includes(t)||config.reloj>=c.inicio);
     if(available.length){
       const select=el("select");
       select.setAttribute("aria-label","Nuevo estado para "+c.id);
@@ -110,7 +111,7 @@ async function loadAgenda(){
       if(existing?.dataset.history===c.id){existing.remove();return;}
       const line=el("tr");line.dataset.history=c.id;
       const cell=el("td");cell.colSpan=6;
-      cell.textContent=events.length?events.map(e=>e.ocurrido_en+" · "+labelState(e.estado_anterior)+" → "+labelState(e.estado_nuevo)+" · "+e.operador).join(" | "):"Estado de origen; sin cambios registrados.";
+      cell.textContent=events.length?events.map(e=>formatCL(e.ocurrido_en)+" · "+labelState(e.estado_anterior)+" → "+labelState(e.estado_nuevo)+" · "+e.operador).join(" | "):"Estado de origen; sin cambios registrados.";
       line.append(cell);tr.after(line);
     },"secondary"));
     tr.append(actions);body.append(tr);
@@ -122,7 +123,7 @@ async function loadCupos(){
   const target=$("cupo-list");target.replaceChildren();
   for(const c of list){
     const item=el("div",null,"item");
-    const info=el("div");info.append(el("strong",c.especialidad),el("p",c.inicio+" · "+c.box+" · "+c.cita_id),pill(c.estado_cupo));
+    const info=el("div");info.append(el("strong",c.especialidad),el("p",formatCL(c.inicio)+" · "+c.box+" · "+c.cita_id),pill(c.estado_cupo));
     item.append(info,button("Ver",async()=>{selectedEvent=c.id;await loadDetail();},"secondary"));
     target.append(item);
   }
@@ -137,17 +138,17 @@ function offerTable(history){
   head.append(tr);table.append(head);
   const body=el("tbody");
   for(const o of history){
-    const row=el("tr");row.append(el("td",o.paciente_id),el("td",o.ofrecida_en),el("td",o.ofrecida_por),el("td",o.respuesta?labelState(o.respuesta):"Pendiente"),el("td",o.respondida_en?o.respondida_en+" · "+o.registrada_por:"—"));body.append(row);
+    const row=el("tr");row.append(el("td",o.paciente_id),el("td",formatCL(o.ofrecida_en)),el("td",o.ofrecida_por),el("td",o.respuesta?labelState(o.respuesta):"Pendiente"),el("td",o.respondida_en?formatCL(o.respondida_en)+" · "+o.registrada_por:"—"));body.append(row);
   }
   table.append(body);wrap.append(table);return wrap;
 }
 async function loadDetail(){
   const c=await api("/api/cupos/"+selectedEvent);
-  const target=$("cupo-detail");target.replaceChildren(el("h2",c.especialidad+" · "+c.inicio),pill(c.estado_cupo));
+  const target=$("cupo-detail");target.replaceChildren(el("h2",c.especialidad+" · "+formatCL(c.inicio)),pill(c.estado_cupo));
   target.append(el("p","Centro "+c.centro_id+" · "+c.profesional_id+" · "+c.box));
   const pending=c.ofertas.find(o=>o.respuesta===null);
   if(pending){
-    target.append(el("h2","Oferta pendiente · "+pending.paciente_id),el("p","Prioridad "+({1:"Alta",2:"Media",3:"Baja"}[pending.prioridad])+" · Ingreso "+pending.fecha_ingreso));
+    target.append(el("h2","Oferta pendiente · "+pending.paciente_id),el("p","Prioridad "+({1:"Alta",2:"Media",3:"Baja"}[pending.prioridad])+" · Ingreso "+formatCL(pending.fecha_ingreso)));
     const buttons=el("div",null,"row-actions");
     for(const [value,text,css] of [["acepta","Acepta",""],["rechaza","Rechaza","danger"],["no_contesta","No contesta","secondary"]]){
       const b=button(text,async()=>{
@@ -160,11 +161,11 @@ async function loadDetail(){
     }
     target.append(buttons);
   }else if(c.siguiente){
-    target.append(el("h2","Siguiente: "+c.siguiente.paciente_id),el("p",c.siguiente.motivo),button("Registrar oferta",async()=>{await api("/api/cupos/"+c.id+"/ofertas",{operador:actor()});msg("Oferta registrada.");await loadCupos();}));
+    target.append(el("h2","Siguiente: "+c.siguiente.paciente_id),el("p",formatDatesInText(c.siguiente.motivo)),button("Registrar oferta",async()=>{await api("/api/cupos/"+c.id+"/ofertas",{operador:actor()});msg("Oferta registrada.");await loadCupos();}));
   }else target.append(el("p","No hay otro candidato ofrecible en este momento."));
   if(c.candidatos.length>1){
     const details=el("details"),summary=el("summary","Ver orden de candidatos"),list=el("ol");
-    for(const p of c.candidatos)list.append(el("li",p.paciente_id+" · "+p.prioridad_texto+" · "+p.fecha_ingreso));
+    for(const p of c.candidatos)list.append(el("li",p.paciente_id+" · "+p.prioridad_texto+" · "+formatCL(p.fecha_ingreso)));
     details.append(summary,list);target.append(details);
   }
   target.append(el("h2","Historial de ofertas"),offerTable(c.ofertas));
@@ -177,13 +178,18 @@ async function loadMetrics(){
   metrics=calcularIndicadores(data.franjas);
   const m=metrics,k=$("kpis");
   k.replaceChildren(metric("Cupos liberados",m.liberadas),metric("Reasignados alguna vez",m.reasignadas),metric("Atendidos recuperados",m.recuperadas),metric("Tiempo recuperado",Math.floor(m.minutosRecuperados/60)+" h "+m.minutosRecuperados%60+" min"),metric("Tasa sobre finalizadas",m.tasaRecuperacion===null?"No aplica":pct.format(m.tasaRecuperacion)));
+  const segments=[["Atendidos",m.recuperadas,"recovered"],["Pendientes",m.pendientes,"pending"],["Perdidos",m.perdidas,"lost"]];
+  const bar=el("div",null,"outcome-bar");bar.setAttribute("aria-hidden","true");
+  for(const [label,count,cls] of segments){if(count){const segment=el("span",null,cls);segment.style.flexGrow=String(count);bar.append(segment);}}
+  const legend=el("div",null,"outcome-legend");for(const [label,count,cls] of segments){const item=el("span",null,"legend-item");item.append(el("i",null,cls),el("span",label+": "+number.format(count)));legend.append(item);}
+  $("result-chart").replaceChildren(bar,legend);
   $("outcomes").replaceChildren(el("p","Perdidos: "+m.perdidas+" · Pendientes: "+m.pendientes+" · Ofertas: "+data.ofertas),el("p","Eventos de liberación: "+data.eventos_liberacion),el("p","Cancelaciones de origen sin hora: "+data.cancelaciones_sin_hora+" · Tardías: "+data.cancelaciones_tardias+" · Inasistencias: "+data.inasistencias));
   $("losses").replaceChildren(...Object.entries(m.motivos).map(([code,n])=>el("li",motivos[code]+": "+n)));
   if(!$("losses").children.length)$("losses").append(el("li","Sin pérdidas finalizadas."));
   updateEstimate();
   const releases=await api("/api/cupos?"+q),audit=$("audit");audit.replaceChildren();
   for(const c of releases){
-    const d=await api("/api/cupos/"+c.id);const wrap=el("details");wrap.append(el("summary",c.especialidad+" · "+c.inicio+" · "+d.ofertas.length+" ofertas"),offerTable(d.ofertas));audit.append(wrap);
+    const d=await api("/api/cupos/"+c.id);const wrap=el("details");wrap.append(el("summary",c.especialidad+" · "+formatCL(c.inicio)+" · "+d.ofertas.length+" ofertas"),offerTable(d.ofertas));audit.append(wrap);
   }
   if(!audit.children.length)audit.append(el("p","Sin historial registrado."));
 }
@@ -200,7 +206,7 @@ async function loadReminders(){
   const rows=await api("/api/recordatorios?"+centerQuery());
   const target=$("reminders");target.replaceChildren();
   for(const c of rows){const item=el("div",null,"item"),info=el("div");
-    info.append(el("strong",c.paciente_id+" · "+c.especialidad),el("p",c.inicio+" · "+c.centro_id+" · "+c.inasistencias_90_dias+" inasistencias en 90 días"));
+    info.append(el("strong",c.paciente_id+" · "+c.especialidad),el("p",formatCL(c.inicio)+" · "+c.centro_id+" · "+c.inasistencias_90_dias+" inasistencias en 90 días"));
     item.append(info,c.riesgo?el("span","Riesgo prioritario","pill risk"):el("span","Recordatorio habitual","pill"));target.append(item);}
   if(!rows.length)target.append(el("p","No hay citas futuras activas."));
 }
@@ -208,7 +214,7 @@ document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()
 for(const id of ["dia","centro","profesional","box"])$(id).addEventListener("change",()=>run(refresh));
 for(const id of ["refresh","refresh-cupos","refresh-metrics","refresh-reminders"])$(id).addEventListener("click",()=>run(refresh));
 $("avance").addEventListener("click",()=>run(async()=>{
-  const value=$("reloj").value;if(!value)throw Error("Indique fecha y hora.");
+  const value=parseCL($("reloj").value,true);
   const r=await api("/api/reloj",{valor:value});
   setClock(r.reloj);msg("Reloj actualizado.");await refresh();
 }));

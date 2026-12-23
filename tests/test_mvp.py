@@ -101,6 +101,14 @@ class FixtureTests(unittest.TestCase):
         self.assertFalse(self.change("c1","no_asistio","confirmada")["cupo_liberado"])
         self.change("c1","llego","no_asistio",409)
 
+    def test_no_early_attendance_but_early_check_in_allowed(self):
+        self.change("c1","llego","confirmada")
+        self.change("c1","atendida","llego",409)
+        events=self.client.get("/api/citas/c1/eventos").json()
+        self.assertEqual(len(events),1)
+        self.post("/api/reloj",{"valor":"2026-12-17T10:00"})
+        self.change("c1","atendida","llego")
+
     def test_offer_expires_without_fabricating_response(self):
         eid=self.cancel()
         offer=self.post(f'/api/cupos/{eid}/ofertas',{'operador':OP},201)
