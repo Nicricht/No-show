@@ -53,7 +53,7 @@ NOSHOW_PACKAGE=/ruta/a/problema-1.zip python -m unittest discover -s tests -v
 
 En PowerShell, asignar primero $env:NOSHOW_PACKAGE="C:\ruta\problema-1.zip" y ejecutar el comando Python. Sin esa variable las pruebas oficiales se omiten explícitamente; las pruebas sintéticas del dominio se ejecutan igualmente.
 
-Si un entorno Windows restringe los sockets de loopback, usar $env:NOSHOW_DIRECT_TEST="1" antes de ejecutar unittest. Esta modalidad llama directamente a los controladores y valida dominio y persistencia; no sustituye las pruebas HTTP de TestClient, que son el modo por defecto.
+Si un entorno Windows restringe los sockets de loopback, usar $env:NOSHOW_SOCKETLESS_TEST="1" antes de ejecutar unittest. Esta opción utiliza TestClient con transporte ASGI en memoria y un selector de pruebas sin sockets. El modo por defecto se conserva para entornos normales.
 
 ## Arquitectura y reglas
 
@@ -78,6 +78,6 @@ La estimación económica usa un valor hipotético introducido por el usuario. N
 
 ## Uso y validación de IA
 
-Se utilizó IA para analizar el enunciado, diseñar el modelo, implementar la API y la interfaz, generar pruebas automatizadas y revisar la consistencia. Las reglas y el orden se compararon con los CSV y ejemplos JSON, y se ejecutaron 20 pruebas de dominio/controladores sin sockets, incluidas CA1–CA5 y los ejemplos del ZIP, y siete pruebas Node del módulo de indicadores. En el entorno Windows utilizado, TestClient no pudo iniciarse por una restricción de sockets de loopback; la ejecución HTTP normal se mantiene para CI. Los datos del panel independiente de /panel/ son un ejemplo inventado y rotulado; el panel principal de Jefatura se alimenta de la API. Los resultados de las pruebas no demuestran eficacia clínica ni ahorro económico real.
+Se utilizó IA para analizar el enunciado, diseñar el modelo, implementar la API y la interfaz, generar pruebas automatizadas y revisar la consistencia. Las reglas y el orden se compararon con los CSV y ejemplos JSON, y se ejecutaron 20 pruebas de dominio y API mediante FastAPI TestClient con transporte ASGI en memoria, incluidas CA1–CA5 y los ejemplos del ZIP, y siete pruebas Node del módulo de indicadores. Se utilizó un bucle de eventos de prueba sin sockets debido a la restricción de loopback en Windows. GitHub Actions utiliza el modo estándar. La interfaz en navegador y el despliegue no se han verificado. Los datos del panel independiente de /panel/ son un ejemplo inventado y rotulado; el panel principal de Jefatura se alimenta de la API. Los resultados de las pruebas no demuestran eficacia clínica ni ahorro económico real.
 
 Más información: [impacto económico](docs/impacto-economico.md), [modelo técnico](docs/modelo-mvp.md).

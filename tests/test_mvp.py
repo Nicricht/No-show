@@ -13,8 +13,10 @@ from app.import_data import import_package
 from app.main import create_app
 from app import service
 
-if os.environ.get('NOSHOW_DIRECT_TEST') == '1':
-    from direct_client import DirectClient as TestClient
+if os.environ.get('NOSHOW_SOCKETLESS_TEST') == '1':
+    from socketless import MemoryLoop
+    from functools import partial
+    TestClient=partial(TestClient, backend_options={'loop_factory':MemoryLoop})
 
 OP="SEC-01"
 class FixtureTests(unittest.TestCase):
