@@ -88,7 +88,8 @@ async function loadAgenda(){
     const tr=el("tr");
     tr.append(el("td",c.inicio.slice(11,16)+" · "+c.duracion_min+" min"),el("td",c.profesional_id+" · "+c.box),el("td",c.especialidad));
     const patient=el("td",c.paciente_id);
-    if(c.riesgo){const risk=el("span","Riesgo","pill risk");risk.title=c.inasistencias_90_dias+" inasistencias en los 90 días anteriores";patient.append(risk);}
+    patient.append(el("div",c.id,"muted"));
+    if(c.riesgo){const risk=el("span","Riesgo · "+c.inasistencias_90_dias,"pill risk");risk.title=c.inasistencias_90_dias+" inasistencias en los 90 días anteriores";patient.append(risk);}
     tr.append(patient);
     const state=el("td");state.append(pill(c.estado));tr.append(state);
     const actions=el("td",null,"actions");
@@ -99,7 +100,7 @@ async function loadAgenda(){
       for(const t of available)select.append(new Option(labelState(t),t));
       actions.append(select,button("Registrar",async()=>{
         const result=await api("/api/citas/"+encodeURIComponent(c.id)+"/estado",{estado:select.value,estado_esperado:c.estado,operador:actor()});
-        msg(result.cupo_liberado?"Cupo liberado. Selecciona al siguiente paciente.":"Estado actualizado.");
+        msg(result.cupo_liberado?"Cupo liberado. Selecciona al siguiente paciente.":result.estado==="cancelada"?"Cancelación registrada. Faltan menos de 60 minutos: no se ofrece el cupo.":result.estado==="no_asistio"?"Inasistencia registrada; este estado no libera el cupo.":"Estado actualizado.");
         if(result.cupo_liberado){selectedEvent=result.evento_id;await show("cupos");}else await loadAgenda();
       }));
     }else actions.append(el("span","Sin transición disponible","muted"));

@@ -99,6 +99,37 @@ class FixtureTests(unittest.TestCase):
         self.assertFalse(self.change("c1","no_asistio","confirmada")["cupo_liberado"])
         self.change("c1","llego","no_asistio",409)
 
+    def test_offer_expires_without_fabricating_response(self):
+        eid=self.cancel()
+        offer=self.post(f'/api/cupos/{eid}/ofertas',{'operador':OP},201)
+        self.post('/api/reloj',{'valor':'2026-12-17T10:00'})
+        d=self.client.get(f'/api/cupos/{eid}').json()
+        self.assertEqual(d['estado_cupo'],'vencido')
+        self.assertIsNone(d['ofertas'][0]['respuesta'])
+        self.post(f'/api/ofertas/{offer["id"]}/respuesta',{'operador':OP,'respuesta':'acepta'},409)
+        m=self.client.get('/api/indicadores').json()
+        self.assertEqual(m['franjas'][0]['motivo'],'expirada')
+        self.assertEqual(m['franjas'][0]['estado'],'perdida')
+
+    def test_full_transition_matrix(self):
+        allowed={('agendada','confirmada'),('agendada','cancelada'),('agendada','no_asistio'),('confirmada','llego'),('confirmada','cancelada'),('confirmada','no_asistio'),('llego','atendida')}
+        states=list(service.STATES)
+        with connection(self.db,write=True) as con:
+            for source in states:
+                for target in states:
+                    con.execute('SAVEPOINT pair')
+                    try:
+                        con.execute('INSERT INTO paciente VALUES (?,?)',('matrix','7'))
+                        con.execute("INSERT INTO franja VALUES(99,'B','matrix-doc','matrix-box','2026-12-18 10:00:00',30,'3')")
+                        con.execute('INSERT INTO cita VALUES (?,?,?,?,?,NULL)',('matrix',99,'matrix','1',source))
+                        if (source,target) in allowed:
+                            con.execute('UPDATE cita SET estado=? WHERE id=?',(target,'matrix'))
+                        else:
+                            with self.assertRaises(sqlite3.IntegrityError):con.execute('UPDATE cita SET estado=? WHERE id=?',(target,'matrix'))
+                    finally:
+                        con.execute('ROLLBACK TO pair')
+                        con.execute('RELEASE pair')
+
     def test_risk_boundary(self):
         with connection(self.db) as con:
             self.assertEqual(service.risk_count(con,"p0","2026-12-16"),2)
@@ -229,5 +260,11 @@ class OfficialTests(unittest.TestCase):
         again=import_package(Path(os.environ["NOSHOW_PACKAGE"]),self.db)
         self.assertEqual(again["estado"],"ya_importado")
         self.assertEqual(len(self.client.get("/api/cupos").json()),1)
+
+    def test_imported_losses_are_distinguished(self):
+        metrics=self.client.get('/api/indicadores').json()
+        self.assertEqual(metrics['cancelaciones_sin_hora'],5)
+        self.assertEqual(metrics['inasistencias'],9)
+        self.assertEqual(metrics['franjas'],[])
 
 if __name__=="__main__": unittest.main()
