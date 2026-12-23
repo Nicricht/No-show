@@ -19,11 +19,11 @@ El panel de jefatura presenta cupos liberados, reasignados, recuperados, pérdid
 
 El valor unitario se introduce manualmente y no se persiste. Si falta, se omite la estimación. Se exige un entero no negativo. No estimamos ganancia, ahorro salarial ni retorno de inversión sin costos y evidencia causal. La prioridad clínica de la lista permanece independiente del valor de las consultas.
 
-## Integración pendiente con agenda y API
+## Integración con agenda y API
 
-El repositorio no contenía aplicación ni API al crear este componente. La demostración usa ocho franjas ficticias propias, sin datos del paquete. El módulo panel/indicadores.mjs es reutilizable desde una interfaz futura (incluido React).
+El panel independiente de /panel/ usa ocho franjas ficticias propias. El panel de jefatura de la aplicación usa el mismo módulo panel/indicadores.mjs conectado a GET /api/indicadores.
 
-El adaptador futuro consultará las tablas de franja, cita, evento_cita y oferta. Debe filtrar por centro y rango de inicio, comprobar la elegibilidad R2 y agrupar por franja_id. Por cada franja liberada entregará exactamente una fila:
+La función metrics de app/service.py consulta franja, cita, evento_cita y oferta, filtra opcionalmente por centro y día, comprueba la elegibilidad R2 y agrupa por franja_id. Por cada franja liberada entrega exactamente una fila:
 
 - id (string), identificador único estable.
 - duracionMin (entero positivo).
@@ -31,7 +31,7 @@ El adaptador futuro consultará las tablas de franja, cita, evento_cita y oferta
 - reasignadaAlgunaVez (booleano), verdadero si hubo una reserva de reemplazo en cualquier ciclo.
 - motivo (solo para perdida), uno de los códigos del módulo.
 
-Una franja con varias ofertas o liberaciones se cuenta una sola vez. La clasificación de finalización considera el corte de datos y el estado real de atención. Un reemplazo atendido confirmado se considera resuelto. Si el horario todavía está pendiente de resolución, no debe clasificarse como pérdida. Motivos se derivarán de eventos o se informarán como sin_determinar, sin inferir motivos personales. Las cancelaciones iniciales sin evento auditable se reportarán por separado y no se computarán automáticamente como liberaciones medidas. Las inasistencias originales y cancelaciones tardías tampoco pertenecen al denominador de R2; se mostrarán por separado en la futura agenda.
+Una franja con varias ofertas o liberaciones se cuenta una sola vez. La clasificación de finalización considera el corte de datos y el estado real de atención. Un reemplazo atendido confirmado se considera resuelto. Si el horario todavía está pendiente de resolución, no debe clasificarse como pérdida. Motivos se derivarán de eventos o se informarán como sin_determinar, sin inferir motivos personales. Las cancelaciones iniciales sin evento auditable se reportarán por separado y no se computarán automáticamente como liberaciones medidas. Las inasistencias originales y cancelaciones tardías tampoco pertenecen al denominador de R2; se muestran por separado en el panel de jefatura.
 
 ## Demostración y pruebas
 
@@ -49,4 +49,4 @@ Pruebas con Node.js 20 o posterior:
 node --test panel/indicadores.test.mjs
 ```
 
-Se prueban estados, duplicados, suma de minutos, denominador cero y validación de CLP. Las pruebas de concurrencia, CA1–CA5 y la consulta de datos persistentes corresponden al futuro sistema integrado. Se utilizó IA como asistencia de diseño y escritura del componente.
+Se prueban estados, duplicados, suma de minutos, denominador cero y validación de CLP. Las pruebas de concurrencia y CA1–CA5 ahora forman parte de tests/test_mvp.py. El README explica cómo ejecutarlas con el paquete oficial. Se utilizó IA como asistencia de diseño y escritura del componente.
