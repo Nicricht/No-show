@@ -80,7 +80,7 @@ La estimación económica usa un valor hipotético introducido por el usuario. N
 
 ## Uso y validación de IA
 
-Se utilizó IA para analizar el enunciado, diseñar el modelo, implementar la API y la interfaz, generar pruebas automatizadas y revisar la consistencia. Las reglas y el orden se compararon con los CSV y ejemplos JSON, y se ejecutaron 21 pruebas de dominio y API mediante FastAPI TestClient con transporte ASGI en memoria, incluidas CA1–CA5 y los ejemplos del ZIP, y nueve pruebas Node de indicadores y formato de fechas. Se utilizó un bucle de eventos de prueba sin sockets debido a la restricción de loopback en Windows. GitHub Actions utiliza el modo estándar. La versión anterior se probó en navegador en Codespaces (CA1–CA5); el usuario confirmó que Render cargó la aplicación. La versión con ajustes requiere verificación tras el nuevo despliegue. Los datos del panel independiente de /panel/ son un ejemplo inventado y rotulado; el panel principal de Jefatura se alimenta de la API. Los resultados de las pruebas no demuestran eficacia clínica ni ahorro económico real.
+Se utilizó IA para analizar el enunciado, diseñar el modelo, implementar la API y la interfaz, generar pruebas automatizadas y revisar la consistencia. Las reglas y el orden se compararon con los CSV y ejemplos JSON, y se ejecutaron 23 pruebas de dominio y API mediante FastAPI TestClient con transporte ASGI en memoria, incluidas CA1–CA5 y los ejemplos del ZIP, y nueve pruebas Node de indicadores y formato de fechas. Se utilizó un bucle de eventos de prueba sin sockets debido a la restricción de loopback en Windows. GitHub Actions utiliza el modo estándar. La versión anterior se probó en navegador en Codespaces (CA1–CA5); el usuario confirmó que Render cargó la aplicación. La versión con fechas chilenas fue verificada en Render; los cambios de aislamiento se prueban adicionalmente en TestClient. Los datos del panel independiente de /panel/ son un ejemplo inventado y rotulado; el panel principal de Jefatura se alimenta de la API. Los resultados de las pruebas no demuestran eficacia clínica ni ahorro económico real.
 
 Más información: [impacto económico](docs/impacto-economico.md), [modelo técnico](docs/modelo-mvp.md).
 
@@ -90,4 +90,20 @@ Más información: [impacto económico](docs/impacto-economico.md), [modelo téc
 - Se permite llegada anticipada (recepción), pero no registrar atención antes del inicio de la cita. Es una validación operativa adicional a R1; se conserva la validación de inasistencia.
 - Jefatura muestra la distribución de franjas por recuperadas, pendientes y perdidas, sin duplicar conteos ni inventar ingresos. El valor en CLP es supuesto por el operador.
 - La guía CA1–CA5 está disponible en la interfaz y se ejecutan también las pruebas del paquete incluido en CI. La última ejecución remota anterior falló sin registros disponibles; no se atribuye a una causa no verificada.
-- Para ensayar otra vez sin borrar auditoría: en Bash, desde la raíz, ejecutar `export NOSHOW_DB="$PWD/data/demo-$(date +%s).sqlite3"; bash start-render.sh`. Esto inicia una base nueva y conserva el archivo anterior. En Render gratuito la instancia es compartida y efímera: no hay botón global de borrado, login real ni persistencia garantizada; no usar datos reales.
+- Para ejecutar el modo público localmente: `bash start-render.sh`, que importa una semilla independiente y activa sesiones. Para repetir el modo local tradicional, elegir una nueva ruta NOSHOW_DB e importar el ZIP antes de iniciar Uvicorn. En Render se activa una copia independiente por navegador y se puede comenzar otra con Nueva demostración. No se borra el archivo previo; el disco de Render Free sigue siendo efímero y no es adecuado para datos reales.
+
+## Demo reproducible para el jurado
+
+La URL pública utiliza una copia SQLite por navegador, a partir del paquete ficticio de origen. El reloj, citas, ofertas e indicadores no se comparten entre visitantes; **Nueva demostración** crea otra copia sin borrar ni tocar las anteriores. La semilla no recibe escrituras de la API. La cookie aleatoria es HttpOnly, SameSite Strict y Secure en Render; dura 24 horas. Por capacidad se admiten hasta 256 copias por instancia, incluidas las anteriores; no se eliminan automáticamente. El disco gratuito es efímero. No es un mecanismo de autenticación ni una instalación de producción; sin datos reales. API en modo aislado: primero GET /api/config y conservar la cookie; POST /api/demo/nueva inicia otra copia. El modo local estándar sigue utilizando la base configurada directamente.
+
+## Cómo medir valor en un piloto real
+
+- Capacidad: minutos de reemplazos **atendidos**, no reservas ni ofertas, divididos por 60 para obtener horas recuperadas.
+- Conversión: recuperados / (recuperados + perdidos), excluye casos todavía pendientes. Comparar con un período base equivalente de cada especialidad y centro.
+- Ingreso bruto potencial: consultas recuperadas multiplicadas por el valor supuesto; no confundir con facturación, margen ni ahorro realizado. Para medir ingreso incremental real se requieren registros de facturación y un comparador histórico válido.
+- Trabajo administrativo: registrar minutos de búsqueda y contacto antes y después, por especialidad; multiplicar la diferencia por el costo-hora institucional validado. No se dispone de estos valores en el desafío.
+- Beneficio asistencial: medir reducción observada del tiempo de espera y vigilar la distribución por prioridad clínica; ninguna decisión automática reemplaza al personal clínico.
+
+Los resultados CA1–CA2 demuestran trazabilidad y recuperación potencial, no un ROI observado. Antes de un piloto real hacen falta control de acceso institucional, persistencia y respaldos, integración autorizada y evaluación de impacto con datos aprobados.
+
+[Vea la revisión crítica y los resultados reproducibles](docs/evaluacion-jurado.md).

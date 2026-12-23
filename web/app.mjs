@@ -58,6 +58,7 @@ function setClock(value){
 }
 async function init(){
   config=await api("/api/config");
+  $("new-demo").hidden=!config.demo_aislada;
   options($("operador"),Object.entries(config.operadores));
   options($("centro"),config.centros.map(c=>[c.id,c.nombre]),"Todos los centros");
   options($("profesional"),config.profesionales.map(p=>[p,p]),"Todos");
@@ -217,6 +218,15 @@ $("avance").addEventListener("click",()=>run(async()=>{
   const value=parseCL($("reloj").value,true);
   const r=await api("/api/reloj",{valor:value});
   setClock(r.reloj);msg("Reloj actualizado.");await refresh();
+}));
+$("new-demo").addEventListener("click",()=>run(async()=>{
+  await api("/api/demo/nueva",{});
+  selectedEvent=null;metrics=null;$("precio").value="";
+  for (const id of ["centro","profesional","box"]) $(id).value="";
+  currentView="agenda";
+  document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="agenda");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.view==="agenda"));
+  await init();msg("Nueva demostración lista. Los registros anteriores no se borraron.");
 }));
 $("precio").addEventListener("input",updateEstimate);
 run(init);

@@ -231,6 +231,42 @@ class OfficialTests(unittest.TestCase):
     def cancel(self,cid):
         return self.post(f"/api/citas/{cid}/estado",{"estado":"cancelada","estado_esperado":"confirmada","operador":OP})
 
+    def test_browser_demo_isolation_and_non_destructive_reset(self):
+        from app.demo import COOKIE
+        app=create_app(self.db, isolated=True, session_dir=Path(self.tmp.name)/"sessions")
+        with TestClient(app) as a, TestClient(app) as b:
+            self.assertEqual(a.post("/api/demo/nueva").status_code,409)
+            self.assertEqual(a.get("/api/config").status_code,200)
+            self.assertEqual(b.get("/api/config").status_code,200)
+            first=a.cookies.get(COOKIE)
+            self.assertNotEqual(first,b.cookies.get(COOKIE))
+            result=a.post("/api/citas/CIT-0068/estado",json={"estado":"cancelada","estado_esperado":"confirmada","operador":OP})
+            self.assertEqual(result.status_code,200,result.text)
+            eid=result.json()["evento_id"]
+            self.assertEqual(a.post(f"/api/cupos/{eid}/ofertas",json={"operador":OP}).status_code,201)
+            self.assertEqual(b.get("/api/cupos").json(),[])
+            self.assertEqual(a.post("/api/reloj",json={"valor":"2026-12-17T09:00"}).status_code,200)
+            self.assertEqual(b.get("/api/config").json()["reloj"],"2026-12-16 12:00:00")
+            self.assertEqual(a.post("/api/demo/nueva").status_code,200)
+            self.assertNotEqual(first,a.cookies.get(COOKIE))
+            self.assertEqual(a.get("/api/config").json()["reloj"],"2026-12-16 12:00:00")
+            self.assertEqual(a.get("/api/cupos").json(),[])
+            previous=Path(self.tmp.name)/"sessions"/(first+".sqlite3")
+            with connection(previous) as con:
+                self.assertEqual(con.execute("SELECT count(*) FROM oferta").fetchone()[0],1)
+            with connection(self.db) as con:
+                self.assertEqual(con.execute("SELECT count(*) FROM oferta").fetchone()[0],0)
+
+    def test_demo_rejects_unknown_session_for_mutation(self):
+        from app.demo import COOKIE
+        app=create_app(self.db, isolated=True, session_dir=Path(self.tmp.name)/"sessions")
+        with TestClient(app) as client:
+            client.cookies.set(COOKIE,"../../outside")
+            self.assertEqual(client.post("/api/reloj",json={"valor":"2026-12-17T09:00"}).status_code,409)
+            client.cookies.clear()
+            self.assertEqual(client.get("/api/config").status_code,200)
+            self.assertEqual(len(list((Path(self.tmp.name)/"sessions").glob("*.sqlite3"))),1)
+
     def test_ca1_and_real_cardiology(self):
         self.assertEqual(self.counts["citas"],153)
         self.assertEqual(self.counts["espera"],40)
